@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#0f172a">
+<title>Reproductor de práctica - Bajo de Luisa</title>
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wght@400;600;800&family=Archivo+Black&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fbf7ef,#111318);--ink:light-dark(#16181d,#eef0f4);--mute:light-dark(#5b606b,#a3a9b5);--blue:light-dark(#1f4fd1,#2a5be0);--maple:light-dark(#f2d9a6,#3a3020);--acc:#e0482b;--card:light-dark(#fff,#1a1d24);--line:light-dark(#e4ddcf,#2c3039)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 Archivo,system-ui,sans-serif}
+h1,h2{font-family:"Archivo Black",Archivo,sans-serif;font-weight:400;line-height:1.05;margin:0 0 .4em}
+header{background:var(--blue);color:#fff;padding:18px 0}
+.wrap{max-width:1200px;margin:0 auto;padding:0 16px}
+button,input,select,textarea{font:inherit;font-size:16px}
+button{min-height:44px;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:0 14px;font-weight:600;cursor:pointer}
+button.pri{background:var(--ink);color:var(--bg)}
+button.on{background:var(--acc);border-color:var(--acc);color:#fff}
+input,select,textarea{min-height:44px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink);padding:0 12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.bar input{flex:1 1 260px}
+.bar button{border-color:#fff;background:transparent;color:#fff}.bar button.pri{background:#fff;color:var(--blue)}
+main{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:18px;padding:18px 0}
+@media(max-width:860px){main{grid-template-columns:1fr}}
+.box{background:var(--card);border:2px solid var(--line);border-radius:14px;padding:14px}
+.video{position:relative;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.video>div,.video iframe{position:absolute;inset:0;width:100%;height:100%}
+.tiempo{font-family:"Archivo Black";font-size:28px}
+.lista{display:flex;flex-direction:column;gap:8px;max-height:70vh;overflow:auto}
+.res{display:grid;grid-template-columns:120px 1fr;gap:10px;text-align:left;font-weight:400;padding:6px;min-height:auto;border-width:1px}
+.res img{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px}
+.small{font-size:13px;color:var(--mute)}
+.ab{display:inline-block;padding:4px 10px;border-radius:99px;background:var(--maple);font-weight:700}
+details{margin-top:12px}
+</style>
+</head>
+<body>
+<header><div class="wrap">
+  <h1>Reproductor de práctica</h1>
+  <div class="small" style="color:#dfe6ff">Escucha la canción, bájale la velocidad y repite un pedazo (A–B) hasta sacarlo en el bajo.</div>
+  <form class="bar" id="fBuscar">
+    <input id="q" type="search" placeholder="Canción y artista, o pega un enlace de YouTube / YouTube Music" aria-label="Buscar">
+    <button class="pri" type="submit">Buscar</button>
+  </form>
+</div></header>
+
+<div class="wrap">
+<main>
+  <section>
+    <div class="video"><div id="player"></div></div>
+    <div class="box" style="margin-top:12px">
+      <div class="row" style="justify-content:space-between">
+        <span class="tiempo" id="tiempo">0:00</span>
+        <span id="titulo" class="small">Busca una canción o pega un enlace</span>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="bPlay" class="pri">▶ Reproducir</button>
+        <button id="bAtras">⟲ 5 s</button>
+        <button id="bAdel">5 s ⟳</button>
+        <label class="row">Velocidad
+          <select id="vel"><option value="0.5">50 %</option><option value="0.75">75 %</option><option value="0.85">85 %</option><option value="1" selected>100 %</option></select>
+        </label>
+      </div>
+      <div class="row" style="margin-top:8px">
+        <button id="bA">Marcar A</button><button id="bB">Marcar B</button><button id="bLoop">Repetir A–B</button>
+        <span class="ab" id="abTxt">A –:– · B –:–</span>
+      </div>
+      <p class="small">Atajos: barra espaciadora = reproducir/pausar · ← → = 5 segundos · A y B = marcar · L = repetir A–B.</p>
+      <div class="row"><a id="ytm" href="https://music.youtube.com" target="_blank" rel="noopener">Abrir en YouTube Music</a></div>
+      <label class="small" for="notas" style="display:block;margin-top:10px">Apuntes de la canción (tonalidad, acordes, compases difíciles). Se guardan por canción en este equipo.</label>
+      <textarea id="notas" rows="4" style="width:100%;padding:10px"></textarea>
+    </div>
+  </section>
+  <aside class="box">
+    <h2 style="font-size:24px">Resultados</h2>
+    <div class="row" style="margin-bottom:8px">
+      <label><input type="checkbox" id="soloBajo" style="min-height:auto;width:20px;height:20px"> Buscar versiones de bajo (bass cover / lesson)</label>
+    </div>
+    <div class="lista" id="lista"><p class="small">Escribe una canción arriba. Sin clave de API puedes pegar un enlace de YouTube o de YouTube Music.</p></div>
+    <details id="cfg">
+      <summary>Configurar búsqueda (clave de YouTube Data API)</summary>
+      <p class="small">La búsqueda necesita una clave gratuita de Google. Se guarda solo en este equipo.</p>
+      <div class="row"><input id="apikey" type="password" placeholder="Pega aquí tu clave" style="flex:1"><button id="bKey" type="button">Guardar</button></div>
+    </details>
+  </aside>
+</main>
+</div>
+
+<script src="https://www.youtube.com/iframe_api"></script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const LS={get:k=>{try{return localStorage.getItem('rp:'+k)}catch(e){return null}},set:(k,v)=>{try{localStorage.setItem('rp:'+k,v)}catch(e){}}};
+const dec=t=>{const d=new DOMParser().parseFromString(String(t??''),'text/html');return d.documentElement.textContent};
+const fmt=t=>isFinite(t)&&t>=0?Math.floor(t/60)+':'+String(Math.floor(t%60)).padStart(2,'0'):'–:–';
+let player=null,listo=false,A=null,B=null,loop=false,vidActual=null,pend=null;
+
+window.onYouTubeIframeAPIReady=()=>{
+  player=new YT.Player('player',{width:'100%',height:'100%',playerVars:{playsinline:1,rel:0,modestbranding:1},
+    events:{onReady:()=>{listo=true;if(pend){cargar(pend.id,pend.t);pend=null}},
+            onStateChange:e=>{$('#bPlay').textContent=e.data==1?'❚❚ Pausa':'▶ Reproducir'},
+            onError:e=>{$('#titulo').textContent='Este video no permite reproducirse fuera de YouTube (código '+e.data+'). Prueba otro resultado.'}}});
+};
+function idDe(txt){
+  const m=/(?:v=|youtu\.be\/|embed\/|shorts\/)([A-Za-z0-9_-]{11})/.exec(txt);if(m)return m[1];
+  return /^[A-Za-z0-9_-]{11}$/.test(txt.trim())?txt.trim():null;
+}
+function cargar(id,t){
+  if(!listo){pend={id,t};return}
+  vidActual=id;A=B=null;loop=false;pintarAB();
+  player.loadVideoById(id);player.setPlaybackRate(+$('#vel').value);
+  $('#titulo').textContent=t||'Video '+id;
+  $('#ytm').href='https://music.youtube.com/watch?v='+id;
+  $('#notas').value=LS.get('nota:'+id)||'';
+}
+async function buscar(q){
+  const id=idDe(q);if(id){cargar(id,'Enlace pegado');return}
+  const key=LS.get('key');
+  if(!key){$('#lista').innerHTML='<p>Para buscar por nombre necesitas la clave de YouTube Data API (abajo, en "Configurar búsqueda"). Mientras tanto, pega aquí el enlace de la canción desde YouTube o YouTube Music.</p>';$('#cfg').open=true;return}
+  $('#lista').innerHTML='<p class="small">Buscando…</p>';
+  const texto=q+($('#soloBajo').checked?' bass cover':'');
+  const url='https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoEmbeddable=true&maxResults=12&q='+encodeURIComponent(texto)+'&key='+encodeURIComponent(key);
+  try{
+    const r=await fetch(url);const d=await r.json();
+    if(d.error)throw new Error(d.error.message);
+    const it=d.items||[];
+    $('#lista').innerHTML=it.length?it.map(x=>`<button class="res" data-id="${esc(x.id.videoId)}" data-t="${esc(dec(x.snippet.title))}"><img alt="" src="${esc(x.snippet.thumbnails?.medium?.url||'')}"><span><b>${esc(dec(x.snippet.title))}</b><br><span class="small">${esc(dec(x.snippet.channelTitle))}</span></span></button>`).join(''):'<p>Sin resultados.</p>';
+  }catch(e){$('#lista').innerHTML='<p>No se pudo buscar: '+esc(e.message)+'</p>'}
+}
+function pintarAB(){$('#abTxt').textContent=`A ${fmt(A??-1)} · B ${fmt(B??-1)}`;$('#bLoop').classList.toggle('on',loop)}
+function tg(){if(!listo)return;player.getPlayerState()==1?player.pauseVideo():player.playVideo()}
+function salto(s){if(listo)player.seekTo(Math.max(0,player.getCurrentTime()+s),true)}
+function mA(){if(listo){A=player.getCurrentTime();if(B!=null&&B<=A)B=null;pintarAB()}}
+function mB(){if(listo){B=player.getCurrentTime();if(A!=null&&B<=A)B=null;pintarAB()}}
+function tLoop(){if(A==null||B==null){$('#titulo').textContent='Marca A y B primero';return}loop=!loop;pintarAB();if(loop)player.seekTo(A,true)}
+
+setInterval(()=>{if(!listo||!player.getCurrentTime)return;const t=player.getCurrentTime();$('#tiempo').textContent=fmt(t);if(loop&&B!=null&&t>=B)player.seekTo(A,true)},100);
+
+$('#fBuscar').addEventListener('submit',e=>{e.preventDefault();const q=$('#q').value.trim();if(q)buscar(q)});
+$('#lista').addEventListener('click',e=>{const b=e.target.closest('[data-id]');if(b)cargar(b.dataset.id,b.dataset.t)});
+$('#bPlay').addEventListener('click',tg);$('#bAtras').addEventListener('click',()=>salto(-5));$('#bAdel').addEventListener('click',()=>salto(5));
+$('#bA').addEventListener('click',mA);$('#bB').addEventListener('click',mB);$('#bLoop').addEventListener('click',tLoop);
+$('#vel').addEventListener('change',()=>{if(listo)player.setPlaybackRate(+$('#vel').value)});
+$('#notas').addEventListener('input',()=>{if(vidActual)LS.set('nota:'+vidActual,$('#notas').value)});
+$('#bKey').addEventListener('click',()=>{LS.set('key',$('#apikey').value.trim());$('#cfg').open=false;const q=$('#q').value.trim();if(q)buscar(q)});
+$('#apikey').value=LS.get('key')||'';
+document.addEventListener('keydown',e=>{if(/INPUT|TEXTAREA|SELECT/.test(e.target.tagName))return;
+  if(e.code=='Space'){e.preventDefault();tg()}else if(e.key=='ArrowLeft')salto(-5);else if(e.key=='ArrowRight')salto(5);
+  else if(e.key=='a'||e.key=='A')mA();else if(e.key=='b'||e.key=='B')mB();else if(e.key=='l'||e.key=='L')tLoop()});
+const qs=new URLSearchParams(location.search).get('q');if(qs){$('#q').value=qs;buscar(qs)}
+}
+</script>
+</body>
+</html>
